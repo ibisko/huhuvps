@@ -14,7 +14,7 @@ func FsList(ctx *gin.Context) {
 		Skip int    `json:"skip"`
 		Take int    `json:"take"`
 	}
-	if err := ctx.ShouldBindJSON(&req); err != nil || !filepath.IsAbs(req.Path) || req.Skip < 0 || req.Take < 0 {
+	if err := ctx.ShouldBindJSON(&req); err != nil || !file.Abs(&req.Path) || req.Skip < 0 || req.Take < 0 {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "path must be an absolute path, skip and take must be non-negative"})
 		return
 	}
@@ -30,7 +30,7 @@ func FsList(ctx *gin.Context) {
 
 func FsView(ctx *gin.Context) {
 	path := ctx.Query("path")
-	if !filepath.IsAbs(path) {
+	if !file.Abs(&path) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "path must be an absolute path"})
 		return
 	}
@@ -46,7 +46,7 @@ func FsView(ctx *gin.Context) {
 func FsUpload(ctx *gin.Context) {
 	dst := ctx.PostForm("path")
 	fileHeader, err := ctx.FormFile("file")
-	if err != nil || !filepath.IsAbs(dst) {
+	if err != nil || !file.Abs(&dst) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "path must be an absolute path and file is required"})
 		return
 	}
@@ -69,7 +69,7 @@ func FsDelete(ctx *gin.Context) {
 	var req struct {
 		Path string `json:"path"`
 	}
-	if err := ctx.ShouldBindJSON(&req); err != nil || !filepath.IsAbs(req.Path) {
+	if err := ctx.ShouldBindJSON(&req); err != nil || !file.Abs(&req.Path) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "path must be an absolute path"})
 		return
 	}
@@ -87,7 +87,7 @@ func FsWrite(ctx *gin.Context) {
 		Path    string `json:"path"`
 		Content string `json:"content"`
 	}
-	if err := ctx.ShouldBindJSON(&req); err != nil || !filepath.IsAbs(req.Path) {
+	if err := ctx.ShouldBindJSON(&req); err != nil || !file.Abs(&req.Path) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "path must be an absolute path"})
 		return
 	}
@@ -105,7 +105,7 @@ func FsRename(ctx *gin.Context) {
 		Path string `json:"path"`
 		Name string `json:"name"`
 	}
-	if err := ctx.ShouldBindJSON(&req); err != nil || !filepath.IsAbs(req.Path) || req.Name == "" {
+	if err := ctx.ShouldBindJSON(&req); err != nil || !file.Abs(&req.Path) || req.Name == "" {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "path must be an absolute path and name is required"})
 		return
 	}
@@ -123,7 +123,7 @@ func FsMkdir(ctx *gin.Context) {
 	var req struct {
 		Path string `json:"path"`
 	}
-	if err := ctx.ShouldBindJSON(&req); err != nil || !filepath.IsAbs(req.Path) {
+	if err := ctx.ShouldBindJSON(&req); err != nil || !file.Abs(&req.Path) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "path must be an absolute path"})
 		return
 	}
@@ -141,7 +141,7 @@ func FsMove(ctx *gin.Context) {
 		Path   string `json:"path"`
 		Target string `json:"target"`
 	}
-	if err := ctx.ShouldBindJSON(&req); err != nil || !filepath.IsAbs(req.Path) || !filepath.IsAbs(req.Target) {
+	if err := ctx.ShouldBindJSON(&req); err != nil || !file.Abs(&req.Path) || !file.Abs(&req.Target) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "path and target must be absolute paths"})
 		return
 	}
@@ -159,7 +159,7 @@ func FsCopy(ctx *gin.Context) {
 		Path   string `json:"path"`
 		Target string `json:"target"`
 	}
-	if err := ctx.ShouldBindJSON(&req); err != nil || !filepath.IsAbs(req.Path) || !filepath.IsAbs(req.Target) {
+	if err := ctx.ShouldBindJSON(&req); err != nil || !file.Abs(&req.Path) || !file.Abs(&req.Target) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "path and target must be absolute paths"})
 		return
 	}

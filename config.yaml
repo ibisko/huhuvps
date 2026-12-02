@@ -1,0 +1,4 @@
+# host: 0.0.0.0
+host: 127.0.0.1
+port: 18743
+auth: bde91a13ef1814c8669934db499b075df9d3ccdfd5413dd467a2d9ed1273886c

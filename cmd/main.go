@@ -1,24 +1,37 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"log"
 	"net/http"
 	"time"
 
+	"github.com/ibisko/huhuvps/internal/config"
 	"github.com/ibisko/huhuvps/internal/router"
 )
 
 func main() {
-	r := router.Setup()
+	path := flag.String("c", "", "config file")
+	flag.Parse()
+
+	if *path == "" {
+		log.Fatalf("-c is required")
+	}
+
+	cfg, err := config.Load(*path)
+	if err != nil {
+		log.Fatalf("failed to load config: %v", err)
+	}
+
+	r := router.Setup(cfg.Auth)
 	/* for _, router := range r.Routes() {
 		fmt.Println("Path:", router.Path)
 		fmt.Println("Method:", router.Method)
 	} */
 
 	srv := &http.Server{
-		// Addr:              "0.0.0.0:18743",
-		Addr:              "127.0.0.1:18743",
+		Addr:              cfg.Addr(),
 		Handler:           r,
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       60 * time.Second,
