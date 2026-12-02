@@ -7,10 +7,6 @@ go tool air
 要改为golang实现
 同步修改配置
 
-# Feature
-
-通过 pnpm-workspace 来选择性安装
-
 ## server 必要的基础服务
 
 - ~~状态监控~~ (Prometheus足够具体好用了)
