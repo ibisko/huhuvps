@@ -42,6 +42,7 @@ func Setup(token string) *gin.Engine {
 	fs.POST("/mkdir", FsMkdir)
 	fs.POST("/move", FsMove)
 	fs.POST("/copy", FsCopy)
+	fs.POST("/chown", FsChown)
 
 	return g
 }

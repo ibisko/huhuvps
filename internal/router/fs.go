@@ -45,6 +45,12 @@ type FsMoveReq struct {
 	Target string `json:"target"`
 }
 
+type FsChownReq struct {
+	Path  string `json:"path"`
+	Owner string `json:"owner"`
+	Group string `json:"group"`
+}
+
 type FsUploadReq struct {
 	Path string                `json:"path"`
 	File *multipart.FileHeader `json:"file"`
@@ -193,4 +199,19 @@ var FsCopy = typed[FsMoveReq, FsPathResp](func(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, FsPathResp{newPath})
+})
+
+var FsChown = typed[FsChownReq, FsPathResp](func(ctx *gin.Context) {
+	var req FsChownReq
+	if err := ctx.ShouldBindJSON(&req); err != nil || !file.Abs(&req.Path) || req.Owner == "" && req.Group == "" {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "path must be an absolute path and owner or group is required"})
+		return
+	}
+
+	if err := file.Chown(req.Path, req.Owner, req.Group); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, FsPathResp{req.Path})
 })
