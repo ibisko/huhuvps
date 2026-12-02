@@ -19,15 +19,18 @@ type Entry struct {
 	CreatedTime *time.Time `json:"created_time"`
 }
 
-// List 返回 dir 下所有文件和文件夹，按文件名排序。
-func List(dir string) ([]Entry, error) {
+// List 返回 dir 下第 skip 个起的最多 take 个文件和文件夹（按文件名排序），以及条目总数。
+func List(dir string, skip, take int) (int, []Entry, error) {
 	dirEntries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil, err
+		return 0, nil, err
 	}
 
-	entries := make([]Entry, 0, len(dirEntries))
-	for _, dirEntry := range dirEntries {
+	total := len(dirEntries)
+	start := min(skip, total)
+	end := start + min(take, total-start)
+	entries := make([]Entry, 0, end-start)
+	for _, dirEntry := range dirEntries[start:end] {
 		info, err := dirEntry.Info()
 		if err != nil {
 			continue
@@ -49,5 +52,5 @@ func List(dir string) ([]Entry, error) {
 			CreatedTime: birthTime(filepath.Join(dir, dirEntry.Name()), info),
 		})
 	}
-	return entries, nil
+	return total, entries, nil
 }

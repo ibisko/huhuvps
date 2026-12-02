@@ -11,19 +11,21 @@ import (
 func FsList(ctx *gin.Context) {
 	var req struct {
 		Path string `json:"path"`
+		Skip int    `json:"skip"`
+		Take int    `json:"take"`
 	}
-	if err := ctx.ShouldBindJSON(&req); err != nil || !filepath.IsAbs(req.Path) {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "path must be an absolute path"})
+	if err := ctx.ShouldBindJSON(&req); err != nil || !filepath.IsAbs(req.Path) || req.Skip < 0 || req.Take < 0 {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "path must be an absolute path, skip and take must be non-negative"})
 		return
 	}
 
-	entries, err := file.List(req.Path)
+	total, data, err := file.List(req.Path, req.Skip, req.Take)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	ctx.JSON(http.StatusOK, gin.H{"path": req.Path, "entries": entries})
+	ctx.JSON(http.StatusOK, gin.H{"skip": req.Skip, "take": req.Take, "total": total, "data": data})
 }
 
 func FsView(ctx *gin.Context) {
