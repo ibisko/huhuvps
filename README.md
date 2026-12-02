@@ -1,3 +1,7 @@
+```sh
+go tool air
+```
+
 个人 vps 上的常驻服务
 
 要改为golang实现
@@ -9,9 +13,9 @@
 
 ## server 必要的基础服务
 
-- ~~状态监控~~ (有Prometheus了)
+- ~~状态监控~~ (Prometheus足够具体好用了)
 
-- 配置kv配置同步
+- 配置kv配置同步，用nats-server获取同步配置
   - 主机ipv6节点同步
 - sing-box 节点
   - 指定的域名走指定的出口
@@ -24,6 +28,8 @@
 - storage 存储
   - 证书的同步
     - 证书分发是 acme.sh 触发的，执行脚本
+
+- service设置
 
 - 在 inbound 机子上的代理转发服务
 
