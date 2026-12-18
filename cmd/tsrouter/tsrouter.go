@@ -28,7 +28,7 @@ const options = `{
   skipRefreshToken?: boolean;
 }`
 
-// ts 返回 t 对应的 TS 类型，ind 是右花括号的缩进。
+// ts 返回 t 对应的 TS 类型，ind 是右花括号的缩进；json 标签带 omitempty 的字段输出成可选的。
 func ts(t reflect.Type, ind string) string {
 	switch {
 	case t.Kind() == reflect.String:
@@ -51,10 +51,13 @@ func ts(t reflect.Type, ind string) string {
 	var b strings.Builder
 	b.WriteString("{\n")
 	for f := range t.Fields() {
-		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+		name, opts, _ := strings.Cut(f.Tag.Get("json"), ",")
 		b.WriteString(ind)
 		b.WriteString("  ")
 		b.WriteString(name)
+		if strings.Contains(opts, "omitempty") {
+			b.WriteString("?")
+		}
 		b.WriteString(": ")
 		b.WriteString(ts(f.Type, ind+"  "))
 		b.WriteString(";\n")
@@ -72,9 +75,13 @@ func (n tree) write(b *strings.Builder, ind string) {
 			sub.write(b, ind+"  ")
 		} else {
 			r, in := n[k].(router.Route), ind+"  "
+			resp := ts(r.Resp, in+"  ")
+			if strings.EqualFold(r.Method, router.MethodDownload) {
+				resp = "Response"
+			}
 			fmt.Fprintf(b, `%s_method: %q;
 %s_func: (params: %s, options?: %s) => Promise<%s>;
-`, in, strings.ToLower(r.Method), in, ts(r.Req, in+"  "), strings.ReplaceAll(options, "\n", "\n"+in), ts(r.Resp, in+"  "))
+`, in, strings.ToLower(r.Method), in, ts(r.Req, in+"  "), strings.ReplaceAll(options, "\n", "\n"+in), resp)
 		}
 		fmt.Fprintf(b, "%s};\n", ind)
 	}

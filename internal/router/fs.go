@@ -13,9 +13,11 @@ type FsListReq struct {
 	Path string `json:"path"`
 	Skip int    `json:"skip"`
 	Take int    `json:"take"`
+	Asc  bool   `json:"asc,omitempty"`
 }
 
 type FsListResp struct {
+	Path  string       `json:"path"`
 	Skip  int          `json:"skip"`
 	Take  int          `json:"take"`
 	Total int          `json:"total"`
@@ -28,6 +30,11 @@ type FsPathReq struct {
 
 type FsPathResp struct {
 	Path string `json:"path"`
+}
+
+type FsReplaceResp struct {
+	Path  string `json:"path"`
+	Count int    `json:"count"`
 }
 
 type FsWriteReq struct {
@@ -51,6 +58,12 @@ type FsChownReq struct {
 	Group string `json:"group"`
 }
 
+type FsReplaceReq struct {
+	Path string `json:"path"`
+	Old  string `json:"old"`
+	New  string `json:"new"`
+}
+
 type FsUploadReq struct {
 	Path string                `json:"path"`
 	File *multipart.FileHeader `json:"file"`
@@ -63,13 +76,13 @@ var FsList = typed[FsListReq, FsListResp](func(ctx *gin.Context) {
 		return
 	}
 
-	total, data, err := file.List(req.Path, req.Skip, req.Take)
+	path, total, data, err := file.List(req.Path, req.Skip, req.Take, req.Asc)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	ctx.JSON(http.StatusOK, FsListResp{Skip: req.Skip, Take: req.Take, Total: total, Data: data})
+	ctx.JSON(http.StatusOK, FsListResp{Path: path, Skip: req.Skip, Take: req.Take, Total: total, Data: data})
 })
 
 var FsView = typed[FsPathReq, []byte](func(ctx *gin.Context) {
@@ -214,4 +227,20 @@ var FsChown = typed[FsChownReq, FsPathResp](func(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, FsPathResp{req.Path})
+})
+
+var FsReplace = typed[FsReplaceReq, FsReplaceResp](func(ctx *gin.Context) {
+	var req FsReplaceReq
+	if err := ctx.ShouldBindJSON(&req); err != nil || !file.Abs(&req.Path) || req.Old == "" {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "path must be an absolute path and old is required"})
+		return
+	}
+
+	count, err := file.ReplaceText(req.Path, req.Old, req.New)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, FsReplaceResp{Path: req.Path, Count: count})
 })

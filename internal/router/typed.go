@@ -28,13 +28,22 @@ func typed[Req, Resp any](h gin.HandlerFunc) handler {
 	return handler{h, reflect.TypeFor[Req](), reflect.TypeFor[Resp]()}
 }
 
+// MethodDownload 是自定义的接口方法：请求实际是 GET，响应是文件流，TS 里 _method 为 download、_func 返回 Response。
+const MethodDownload = "download"
+
 // group 包一层 gin 分组，注册 handler 时把路由记入 Routes。
 type group struct{ r *gin.RouterGroup }
 
+// handle 注册路由；下载接口按 GET 处理，Routes 里记的仍是 download。
 func (g group) handle(method, path string, h handler) {
-	g.r.Handle(method, path, h.HandlerFunc)
+	httpMethod := method
+	if method == MethodDownload {
+		httpMethod = http.MethodGet
+	}
+	g.r.Handle(httpMethod, path, h.HandlerFunc)
 	Routes = append(Routes, Route{method, strings.TrimPrefix(g.r.BasePath(), prefix) + path, h.req, h.resp})
 }
 
-func (g group) GET(path string, h handler)  { g.handle(http.MethodGet, path, h) }
-func (g group) POST(path string, h handler) { g.handle(http.MethodPost, path, h) }
+func (g group) GET(path string, h handler)      { g.handle(http.MethodGet, path, h) }
+func (g group) POST(path string, h handler)     { g.handle(http.MethodPost, path, h) }
+func (g group) DOWNLOAD(path string, h handler) { g.handle(MethodDownload, path, h) }
