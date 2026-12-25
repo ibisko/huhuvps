@@ -1,3 +1,4 @@
+// Package config 读取服务的 YAML 配置文件。
 package config
 
 import (
@@ -8,6 +9,7 @@ import (
 	"github.com/goccy/go-yaml"
 )
 
+// Config 是服务的配置：监听的主机、端口和鉴权用的 token。
 type Config struct {
 	Host string `yaml:"host"`
 	Port int    `yaml:"port"`

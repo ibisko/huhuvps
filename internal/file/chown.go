@@ -1,27 +1,42 @@
 package file
 
 import (
+	"errors"
 	"os"
 	"os/user"
 	"strconv"
 )
 
-// Chown 把 path 的所有者改为用户 owner、所属组改为组 group，留空的不变。
-func Chown(path, owner, group string) error {
+// ChownReq 是修改所有者的请求：所有者和所属组，留空的不改。
+type ChownReq struct {
+	Path  string `json:"path" abs:""`
+	Owner string `json:"owner"`
+	Group string `json:"group"`
+}
+
+// Chown 把 req.Path 的所有者改为用户 req.Owner、所属组改为组 req.Group，留空的不变；两者都留空时报错。
+func Chown(req ChownReq) (Path, error) {
+	if req.Owner == "" && req.Group == "" {
+		return Path{}, errors.New("owner or group is required")
+	}
 	uid, gid := -1, -1
-	if owner != "" {
-		u, err := user.Lookup(owner)
+	if req.Owner != "" {
+		u, err := user.Lookup(req.Owner)
 		if err != nil {
-			return err
+			return Path{}, err
 		}
-		uid, _ = strconv.Atoi(u.Uid)
+		if uid, err = strconv.Atoi(u.Uid); err != nil {
+			return Path{}, err
+		}
 	}
-	if group != "" {
-		g, err := user.LookupGroup(group)
+	if req.Group != "" {
+		g, err := user.LookupGroup(req.Group)
 		if err != nil {
-			return err
+			return Path{}, err
 		}
-		gid, _ = strconv.Atoi(g.Gid)
+		if gid, err = strconv.Atoi(g.Gid); err != nil {
+			return Path{}, err
+		}
 	}
-	return os.Chown(path, uid, gid)
+	return Path{req.Path}, os.Chown(req.Path, uid, gid)
 }

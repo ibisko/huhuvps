@@ -2,6 +2,7 @@ package file
 
 import (
 	"cmp"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -10,6 +11,15 @@ import (
 	"time"
 )
 
+// ListReq 是列目录的请求：目录、起始下标、数量和排序方向。
+type ListReq struct {
+	Path string `json:"path" abs:""`
+	Skip int    `json:"skip"`
+	Take int    `json:"take"`
+	Asc  bool   `json:"asc,omitempty"`
+}
+
+// Entry 是 List 返回的一个文件或文件夹。
 type Entry struct {
 	Name        string     `json:"name"`
 	IsDir       bool       `json:"is_dir"`
@@ -22,13 +32,26 @@ type Entry struct {
 	CreatedTime *time.Time `json:"created_time"`
 }
 
-// List 返回 dir 的绝对路径（开头的 ~ 展开为 home 目录），以及 dir 下第 skip 个起的最多 take 个文件和文件夹和条目总数。
-// 条目按创建时间排序，越晚的越靠前，asc 传 true 时反过来（可以不传）；没有创建时间的排在最后，时间相同的按文件名。
-func List(dir string, skip, take int, asc ...bool) (string, int, []Entry, error) {
-	Abs(&dir)
+// ListResp 是列目录的响应：这一页的条目和条目总数。
+type ListResp struct {
+	Path  string  `json:"path"`
+	Skip  int     `json:"skip"`
+	Take  int     `json:"take"`
+	Total int     `json:"total"`
+	Data  []Entry `json:"data"`
+}
+
+// List 返回 req.Path 下第 skip 个起的最多 take 个文件和文件夹和条目总数；skip、take 为负时报错。
+// 条目按创建时间排序，越晚的越靠前，asc 为 true 时反过来；没有创建时间的排在最后，时间相同的按文件名。
+func List(req ListReq) (ListResp, error) {
+	if req.Skip < 0 || req.Take < 0 {
+		return ListResp{}, errors.New("skip and take must be non-negative")
+	}
+
+	dir := req.Path
 	dirEntries, err := os.ReadDir(dir)
 	if err != nil {
-		return "", 0, nil, err
+		return ListResp{}, err
 	}
 
 	// owner 和 content_type 要查用户、读文件，比较慢，所以先排序分页，只算这一页的。
@@ -47,7 +70,7 @@ func List(dir string, skip, take int, asc ...bool) (string, int, []Entry, error)
 	}
 
 	order := -1
-	if len(asc) > 0 && asc[0] {
+	if req.Asc {
 		order = 1
 	}
 	slices.SortFunc(items, func(a, b item) int {
@@ -55,8 +78,8 @@ func List(dir string, skip, take int, asc ...bool) (string, int, []Entry, error)
 	})
 
 	total := len(items)
-	start := min(skip, total)
-	items = items[start : start+min(take, total-start)]
+	start := min(req.Skip, total)
+	items = items[start : start+min(req.Take, total-start)]
 	entries := make([]Entry, 0, len(items))
 	for _, it := range items {
 		dirEntry, info := it.dirEntry, it.info
@@ -78,7 +101,7 @@ func List(dir string, skip, take int, asc ...bool) (string, int, []Entry, error)
 			CreatedTime: it.created,
 		})
 	}
-	return dir, total, entries, nil
+	return ListResp{Path: dir, Skip: req.Skip, Take: req.Take, Total: total, Data: entries}, nil
 }
 
 // compareCreated 比较创建时间：没有创建时间的排在后面，时间相同返回 0；order 为 -1 时新的排在前面。

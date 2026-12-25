@@ -12,12 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/ibisko/huhuvps/internal/procedure"
 	"github.com/ibisko/huhuvps/internal/router"
 )
-
-// tree 按路径段嵌套路由，叶子是 router.Route。
-type tree map[string]any
 
 // options 是 _func 第二个参数的类型。
 const options = `{
@@ -67,47 +64,35 @@ func ts(t reflect.Type, ind string) string {
 	return b.String()
 }
 
-// write 输出子树，ind 是当前层键名的缩进。
-func (n tree) write(b *strings.Builder, ind string) {
-	for _, k := range slices.Sorted(maps.Keys(n)) {
+// write 输出路由树，ind 是当前层键名的缩进。
+func write(t procedure.Tree, b *strings.Builder, ind string) {
+	for _, k := range slices.Sorted(maps.Keys(t)) {
 		fmt.Fprintf(b, "%s%s: {\n", ind, k)
-		if sub, ok := n[k].(tree); ok {
-			sub.write(b, ind+"  ")
-		} else {
-			r, in := n[k].(router.Route), ind+"  "
-			resp := ts(r.Resp, in+"  ")
-			if strings.EqualFold(r.Method, router.MethodDownload) {
+		switch n := t[k].(type) {
+		case procedure.Tree:
+			write(n, b, ind+"  ")
+		case procedure.Route:
+			in := ind + "  "
+			resp := ts(n.Resp, in+"  ")
+			if strings.EqualFold(n.Method, procedure.MethodDownload) {
 				resp = "Response"
 			}
 			fmt.Fprintf(b, `%s_method: %q;
 %s_func: (params: %s, options?: %s) => Promise<%s>;
-`, in, strings.ToLower(r.Method), in, ts(r.Req, in+"  "), strings.ReplaceAll(options, "\n", "\n"+in), resp)
+`, in, strings.ToLower(n.Method), in, ts(n.Req, in+"  "), strings.ReplaceAll(options, "\n", "\n"+in), resp)
+		default:
+			panic("tsrouter: node '" + k + "' must be Tree or Route")
 		}
 		fmt.Fprintf(b, "%s};\n", ind)
 	}
 }
 
 func main() {
-	gin.SetMode(gin.ReleaseMode)
-	router.Setup("")
-	root := tree{}
-	for _, r := range router.Routes {
-		segs := strings.Split(strings.Trim(r.Path, "/"), "/")
-		n := root
-		for _, s := range segs[:len(segs)-1] {
-			if n[s] == nil {
-				n[s] = tree{}
-			}
-			n = n[s].(tree)
-		}
-		n[segs[len(segs)-1]] = r
-	}
-
 	var b strings.Builder
 	b.WriteString(`import { ReplaceSpecificLeaf } from "@packages/tsrouter/server";
 declare const routerTree: {
 `)
-	root.write(&b, "  ")
+	write(router.MainRouterTree, &b, "  ")
 	b.WriteString(`};
 type AppRouter = ReplaceSpecificLeaf<typeof routerTree>;
 export type { AppRouter };

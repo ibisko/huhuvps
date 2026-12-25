@@ -2,9 +2,12 @@
 
 package ipv6
 
-import "os/exec"
+import (
+	"context"
+	"os/exec"
+)
 
 // addrs 执行 ifconfig，输出本机所有网卡上的地址，每个 inet6 地址一行，后面跟着它的标记。
-func addrs() ([]byte, error) {
-	return exec.Command("/sbin/ifconfig").Output()
+func addrs(ctx context.Context) ([]byte, error) {
+	return exec.CommandContext(ctx, "/sbin/ifconfig").Output()
 }

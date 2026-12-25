@@ -9,13 +9,14 @@ import (
 	"strings"
 )
 
-// Copy 把 path（文件或目录）复制到 target，保留权限；target 已存在时自动改名为 name (1)、name (2)…，不会覆盖。
-func Copy(path, target string) (string, error) {
+// Copy 把 req.Path（文件或目录）复制到 req.Target，保留权限；target 已存在时自动改名为 name (1)、name (2)…，不会覆盖。
+func Copy(req PathTargetReq) (Path, error) {
+	path, target := req.Path, req.Target
 	if _, err := os.Lstat(target); err == nil {
 		target = uniquePath(target)
 	}
 	if strings.HasPrefix(filepath.Clean(target)+"/", filepath.Clean(path)+"/") {
-		return "", fmt.Errorf("cannot copy %s into itself", path)
+		return Path{}, fmt.Errorf("cannot copy %s into itself", path)
 	}
 	err := filepath.WalkDir(path, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -31,7 +32,7 @@ func Copy(path, target string) (string, error) {
 		}
 		return copyFile(p, dst, info.Mode().Perm())
 	})
-	return target, err
+	return Path{target}, err
 }
 
 // uniquePath 在 target 的同目录下找一个不存在的路径，依次尝试 name (1)、name (2)…
@@ -46,6 +47,7 @@ func uniquePath(target string) string {
 	}
 }
 
+// copyFile 把 src 的内容复制到 dst。
 func copyFile(src, dst string, perm os.FileMode) error {
 	in, err := os.Open(src)
 	if err != nil {
@@ -56,7 +58,9 @@ func copyFile(src, dst string, perm os.FileMode) error {
 	if err != nil {
 		return err
 	}
-	defer out.Close()
-	_, err = io.Copy(out, in)
-	return err
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		return err
+	}
+	return out.Close()
 }

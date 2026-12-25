@@ -24,11 +24,7 @@ func main() {
 		log.Fatalf("failed to load config: %v", err)
 	}
 
-	r := router.Setup(cfg.Auth)
-	/* for _, router := range r.Routes() {
-		fmt.Println("Path:", router.Path)
-		fmt.Println("Method:", router.Method)
-	} */
+	r := router.Setup(cfg.Auth, router.Server)
 
 	srv := &http.Server{
 		Addr:              cfg.Addr(),

@@ -1,29 +1,30 @@
+// Package ipv6 查找本机的公网 IPv6 地址，并约定 server 和 client 之间怎么同步它。
+//
+// server 定时 ping client。
+// client 发现接收的 ping 超时，检查 IPv6 是否有变更，有变化才主动上报 IPv6。
+// client 发现连接不上 server，就等一段时间再发。
+// server 接收到新的 IPv6，修改预指定的配置文件路径（/etc/nginx/conf.d/backend_macmini_ipv6.conf），响应成功。
 package ipv6
 
 import (
+	"context"
 	"errors"
 	"net"
 	"slices"
 	"strings"
 )
 
-// server 定时 ping client
-// client 发现接收的 ping 超时，检查ipv6是否有变更，有变化才主动上报 ipv6
-// client 发现连接不上 server，就等一段时间再发
-// server 接收到新的 ipv6，修改预指定的配置文件路径，响应成功
-// /etc/nginx/conf.d/backend_macmini_ipv6.conf
-
-// LocalIpv6 返回本机的公网 IPv6 地址：跳过临时（temporary）和已弃用（deprecated）的地址，优先取 autoconf secured 的，
+// LocalIPv6 返回本机的公网 IPv6 地址：跳过临时（temporary）和已弃用（deprecated）的地址，优先取 autoconf secured 的，
 // 没有则取第一个；没有时返回错误。
-func LocalIpv6() (string, error) {
-	out, err := addrs()
+func LocalIPv6(ctx context.Context) (string, error) {
+	out, err := addrs(ctx)
 	if err != nil {
 		return "", err
 	}
 	if ip := pick(string(out)); ip != "" {
 		return ip, nil
 	}
-	return "", errors.New("no public ipv6 address")
+	return "", errors.New("no public IPv6 address")
 }
 
 // pick 从 addrs 的输出（每行一个 inet6 地址，后面跟着它的标记）里找出公网 IPv6 地址：跳过带 temporary、deprecated
